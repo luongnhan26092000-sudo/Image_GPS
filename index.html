@@ -1,8 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Tra cứu tọa độ giao hàng</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{--bg:#f3f6fb;--card:#fff;--ink:#172033;--muted:#667085;--blue:#2563eb;--line:#e5eaf2}
@@ -16,7 +14,7 @@ input[type=search]{padding:10px;border:1px solid var(--line);border-radius:8px;m
 th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:break-word;white-space:normal}
 th{position:sticky;top:0;background:#f8fafc;color:#475467;z-index:1}th:nth-child(1),td:nth-child(1){width:22%}th:nth-child(2),td:nth-child(2){width:25%}th:nth-child(3),td:nth-child(3){width:53%}
 tbody tr{cursor:pointer}tbody tr:hover{background:#eff6ff}tbody tr.active{background:#dbeafe}
-.maphead{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}#map{width:100%;height:73vh;min-height:500px;border-radius:9px;z-index:1}
+.maphead{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}#map{width:100%;height:73vh;min-height:500px;border:0;border-radius:9px;background:#eef2f6}
 .detail{color:var(--muted);font-size:12px;margin:0 0 9px}.hint{font-size:11px;color:var(--muted);margin-top:8px}a{color:var(--blue)}
 @media(max-width:850px){.grid{grid-template-columns:1fr}#map{height:55vh}.tablebox{max-height:40vh}.stats{width:100%;margin-left:0}}
 </style></head><body>
@@ -25,58 +23,40 @@ tbody tr{cursor:pointer}tbody tr:hover{background:#eff6ff}tbody tr.active{backgr
 <section class="toolbar">
 <label class="upload">📂 Nạp file Excel <input id="file" type="file" accept=".xlsx,.xls,.csv" hidden></label>
 <input id="search" type="search" placeholder="Tìm biển số, địa chỉ, tọa độ, khu vực...">
-<button id="all">Hiện tất cả điểm</button><span class="stats" id="stats"></span>
+<button id="all" class="secondary">Mở Google Maps</button><span class="stats" id="stats"></span>
 </section>
 <div class="grid">
 <section class="panel"><h2>Danh sách điểm giao hàng</h2><div class="tablebox"><table><thead><tr><th>Ngày</th><th>Biển số</th><th>Địa điểm giao hàng</th></tr></thead><tbody id="rows"></tbody></table></div>
-<div class="hint">Bấm vào một dòng để chỉ hiện vị trí của xe đó. Bấm “Hiện tất cả điểm” nếu muốn xem toàn bộ. Địa chỉ tự xuống dòng.</div></section>
+<div class="hint">Bấm vào một dòng để xem vị trí tương ứng trên Google Maps. Địa chỉ tự xuống dòng.</div></section>
 <section class="panel"><div class="maphead"><h2>Bản đồ</h2><a id="open" target="_blank" rel="noopener">Mở tọa độ ↗</a></div>
-<p class="detail" id="detail">Chọn một điểm ở danh sách bên trái.</p><div id="map"></div>
-<div class="hint">Bản đồ HOT miễn phí. Chọn một dòng để chỉ hiện ghim của điểm đó; bấm “Hiện tất cả điểm” để xem lại toàn bộ ghim.</div></section>
+<p class="detail" id="detail">Chọn một điểm ở danh sách bên trái.</p><iframe id="map" title="Google Maps vị trí giao hàng" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+<div class="hint">Google Maps. Chọn một dòng trong danh sách để xem đúng tọa độ giao hàng đó.</div></section>
 </div></div>
 <script>
 const initialData=[{"date": "23/11/2026", "license": "50E83383", "address": "10186 - BHX_HCM_BCH - Vĩnh Lộc B", "coord": "10.792004448724335, 106.55590664170823", "lat": 10.792004448724335, "lon": 106.55590664170823, "area": "Khu vực 1", "route": "⚠️"}, {"date": "25/11/2026", "license": "50E83383", "address": "10345 - BHX_HCM_BCH - Vĩnh Lộc  A (Thửa đất 686)", "coord": "10.819396228711657, 106.55850654232773", "lat": 10.819396228711657, "lon": 106.55850654232773, "area": "Khu vực 1", "route": "⚠️"}, {"date": "26/11/2026", "license": "50E83383", "address": "10345 - BHX_HCM_BCH - Vĩnh Lộc  A (Thửa đất 686)", "coord": "10.819396228711657, 106.55850654232773", "lat": 10.819396228711657, "lon": 106.55850654232773, "area": "Khu vực 1", "route": "⚠️"}, {"date": "21/11/2026", "license": "60H30884", "address": "14556 - BHX_HCM_Q06 - 240/35+35A1 Nguyễn Văn Luông", "coord": "10.745537812830078, 106.63612458335707", "lat": 10.745537812830078, "lon": 106.63612458335707, "area": "Khu vực 1", "route": "⚠️"}, {"date": "26/11/2026", "license": "60H30884", "address": "14556 - BHX_HCM_Q06 - 240/35+35A1 Nguyễn Văn Luông", "coord": "10.745537812830078, 106.63612458335707", "lat": 10.745537812830078, "lon": 106.63612458335707, "area": "Khu vực 1", "route": "⚠️"}, {"date": "28/11/2026", "license": "50E83383", "address": "14727 - BHX_HCM_BCH - F13/2A ấp 6A", "coord": "10.810821, 106.574813", "lat": 10.810821, "lon": 106.574813, "area": "Khu vực 1", "route": "⚠️"}, {"date": "26/11/2026", "license": "50E83383", "address": "1970 - BHX_HCM_BTA - 223 Liên Khu 4-5", "coord": "10.799528, 106.585111", "lat": 10.799528, "lon": 106.585111, "area": "Khu vực 1", "route": "⚠️"}, {"date": "23/11/2026", "license": "50E83383", "address": "2236 BHX_HCM_BTA - 66/18 Bình Thành - Gia Dụng", "coord": "10.800917, 106.589806", "lat": 10.800917, "lon": 106.589806, "area": "Khu vực 1", "route": "⚠️"}, {"date": "23/11/2026", "license": "50E83383", "address": "2247 BHX_HCM_BCH - A6/71P Liên ấp 123 - Gia Dụng", "coord": "10.807959939456795, 106.56202173656204", "lat": 10.807959939456795, "lon": 106.56202173656204, "area": "Khu vực 1", "route": "⚠️"}, {"date": "25/11/2026", "license": "50E83383", "address": "2247 BHX_HCM_BCH - A6/71P Liên ấp 123 - Gia Dụng", "coord": "10.807959939456795, 106.56202173656204", "lat": 10.807959939456795, "lon": 106.56202173656204, "area": "Khu vực 1", "route": "⚠️"}, {"date": "25/11/2026", "license": "50E83383", "address": "2337 - BHX_HCM_BCH - C5/5E Dân Công Hỏa Tuyến - Gia Dụng", "coord": "10.832751092973378, 106.56236225644857", "lat": 10.832751092973378, "lon": 106.56236225644857, "area": "Khu vực 1", "route": "⚠️"}, {"date": "26/11/2026", "license": "50E83383", "address": "2337 - BHX_HCM_BCH - C5/5E Dân Công Hỏa Tuyến - Gia Dụng", "coord": "10.832751092973378, 106.56236225644857", "lat": 10.832751092973378, "lon": 106.56236225644857, "area": "Khu vực 1", "route": "⚠️"}, {"date": "26/11/2026", "license": "50E83383", "address": "29938 - BHX_HCM_BTA - 118 Bình Thành", "coord": "10.803778, 106.587833", "lat": 10.803778, "lon": 106.587833, "area": "Khu vực 1", "route": "⚠️"}, {"date": "01/11/2026", "license": "60H34429", "address": "30033 - BHX_HCM_CHU - 170 - 172 Cao Lỗ", "coord": "10.739485648726676, 106.67872515088851", "lat": 10.739485648726676, "lon": 106.67872515088851, "area": "Khu vực 1", "route": "⚠️"}, {"date": "01/11/2026", "license": "50E35392", "address": "34648 - BHX_HCM_BCA - KP Thạch Hoà", "coord": "11.110590830705364, 106.63003285024658", "lat": 11.110590830705364, "lon": 106.63003285024658, "area": "Khu vực 2", "route": "⚠️"}, {"date": "02/11/2026", "license": "50H17902", "address": "3615 -BHX_BDU_DAN - 117 Nguyễn Trãi", "coord": "10.904498403276467, 106.75657009424754", "lat": 10.904498403276467, "lon": 106.75657009424754, "area": "Khu vực 2", "route": "⚠️"}, {"date": "13/11/2026", "license": "50H17902", "address": "3667 -BHX_BDU_DAN - 42/27 Nguyễn Tri Phương", "coord": "10.885134, 106.75975", "lat": 10.885134, "lon": 106.75975, "area": "Khu vực 2", "route": "⚠️"}, {"date": "26/11/2026", "license": "50E83383", "address": "3669 - BHX_HCM_BTA - 43A Bình Thành", "coord": "10.801306, 106.586861", "lat": 10.801306, "lon": 106.586861, "area": "Khu vực 1", "route": "⚠️"}, {"date": "06/11/2026", "license": "50H56179", "address": "3741 -BHX_BDU_TAN - Thửa 134 Bình Đáng", "coord": "10.921318069037289, 106.73402927116386", "lat": 10.921318069037289, "lon": 106.73402927116386, "area": "Khu vực 2", "route": "⚠️"}, {"date": "26/11/2026", "license": "50E83383", "address": "3818 - BHX_HCM_BTA - 390/65/55 Quốc Lộ 1A", "coord": "10.804972, 106.594139", "lat": 10.804972, "lon": 106.594139, "area": "Khu vực 1", "route": "⚠️"}, {"date": "01/11/2026", "license": "60H34429", "address": "4603 - BHX_HCM_Q08 - 338 Bình Đông", "coord": "10.73606918186798, 106.63900412951648", "lat": 10.73606918186798, "lon": 106.63900412951648, "area": "Khu vực 1", "route": "⚠️"}, {"date": "21/11/2026", "license": "60H34429", "address": "4845 BHX_HCM_Q07 - 865 Trần Xuân Soạn", "coord": "10.751597151332062, 106.69663373009199", "lat": 10.751597151332062, "lon": 106.69663373009199, "area": "Khu vực 1", "route": "⚠️"}, {"date": "25/11/2026", "license": "50E92715", "address": "568 Phạm Văn Bạch, phường 12, Go vấp, Hồ Chí Minh.", "coord": "10.83246589765884, 106.64346244454094", "lat": 10.83246589765884, "lon": 106.64346244454094, "area": "Khu vực 1", "route": "⚠️"}, {"date": "28/11/2026", "license": "50H22924", "address": "5953 BHX_HCM_TBI - 16 Hát Giang", "coord": "10.812464223547016, 106.66837717857567", "lat": 10.812464223547016, "lon": 106.66837717857567, "area": "Khu vực 1", "route": "⚠️"}, {"date": "18/11/2026", "license": "50E92715", "address": "67 ĐƯờNG 29, Phường An Lạc,", "coord": "10.756066964213112, 106.61341087661206", "lat": 10.756066964213112, "lon": 106.61341087661206, "area": "Khu vực 1", "route": "⚠️"}, {"date": "19/11/2026", "license": "50E92715", "address": "67 ĐƯờNG 29, Phường An Lạc,", "coord": "10.756066964213112, 106.61341087661206", "lat": 10.756066964213112, "lon": 106.61341087661206, "area": "Khu vực 1", "route": "⚠️"}, {"date": "20/11/2026", "license": "50E92715", "address": "67 ĐƯờNG 29, Phường An Lạc,", "coord": "10.756066964213112, 106.61341087661206", "lat": 10.756066964213112, "lon": 106.61341087661206, "area": "Khu vực 1", "route": "⚠️"}, {"date": "21/11/2026", "license": "51D43316", "address": "6897 -BHX_TNI_BCA - Long Châu (Long Khánh)", "coord": "11.137312999999994, 106.1227118134916", "lat": 11.137312999999994, "lon": 106.1227118134916, "area": "Khu vực 2", "route": "⚠️"}, {"date": "02/11/2026", "license": "50H22924", "address": "6991 BHX_HCM_TBI - 233B Bùi Thị Xuân", "coord": "10.793060135982506, 106.66576673739769", "lat": 10.793060135982506, "lon": 106.66576673739769, "area": "Khu vực 1", "route": "⚠️"}, {"date": "03/11/2026", "license": "50H22924", "address": "6991 BHX_HCM_TBI - 233B Bùi Thị Xuân", "coord": "10.793060135982506, 106.66576673739769", "lat": 10.793060135982506, "lon": 106.66576673739769, "area": "Khu vực 1", "route": "⚠️"}, {"date": "26/11/2026", "license": "50E83383", "address": "7167 BHX_HCM_BCH - E9/11 Thới Hòa - Gia Dụng", "coord": "10.828893349816106, 106.58484341205033", "lat": 10.828893349816106, "lon": 106.58484341205033, "area": "Khu vực 1", "route": "⚠️"}, {"date": "24/11/2026", "license": "50E83383", "address": "7278 BHX_HCM_BCH - D10/25 Dân Công Hỏa Tuyến", "coord": "10.832000, 106.569056", "lat": 10.832, "lon": 106.569056, "area": "Khu vực 1", "route": "⚠️"}, {"date": "28/11/2026", "license": "50E83383", "address": "7278 BHX_HCM_BCH - D10/25 Dân Công Hỏa Tuyến", "coord": "10.832000, 106.569056", "lat": 10.832, "lon": 106.569056, "area": "Khu vực 1", "route": "⚠️"}, {"date": "05/11/2026", "license": "50E90419", "address": "77/4 ấp 26, Xã Hiệp Phước,", "coord": "10.634981431096733, 106.7352060363499", "lat": 10.634981431096733, "lon": 106.7352060363499, "area": "Khu vực 1", "route": "⚠️"}, {"date": "01/11/2026", "license": "51D43316", "address": "9200 -BHX_TNI_GDA - Phước Đông", "coord": "11.137802026763024, 106.31324798465549", "lat": 11.137802026763024, "lon": 106.31324798465549, "area": "Khu vực 2", "route": "⚠️"}, {"date": "22/11/2026", "license": "70H09269", "address": "ấp Long Châu, Xã Long Chữ, Tỉnh Tây Ninh", "coord": "11.18448, 106.110367", "lat": 11.18448, "lon": 106.110367, "area": "Khu vực 2", "route": "⚠️"}];
 let data=[...initialData], selected=-1, markers=[];
 const $=id=>document.getElementById(id);
-const hot=L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',{subdomains:['a','b','c'],maxZoom:19,attribution:'© OpenStreetMap contributors, Tiles style © HOT'});
-const map=L.map('map',{center:[10.80,106.60],zoom:10,layers:[hot],scrollWheelZoom:true,zoomControl:true});
-const markerLayer=L.layerGroup().addTo(map);
+const mapFrame=$('map');
 function norm(v){return String(v??'').trim()}
 function coordFrom(v){const m=norm(v).match(/(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)/);return m?[Number(m[1]),Number(m[2])]:null}
 function esc(s){return norm(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function rebuildMarkers(){
- markerLayer.clearLayers();
- markers=data.map((p,i)=>{
-  const mk=L.marker([p.lat,p.lon]).bindPopup(`<b>${esc(p.license)}</b><br>${esc(p.address)}<br>${esc(p.coord)}`);
-  mk.on('click',()=>selectPoint(i,true));
-  return mk;
- });
- showOnlySelected();
-}
-function showOnlySelected(){
- markerLayer.clearLayers();
- if(selected>=0 && markers[selected]) markers[selected].addTo(markerLayer);
-}
-function showAllMarkers(){
- selected=-1;
- markerLayer.clearLayers();
- markers.forEach(mk=>mk.addTo(markerLayer));
- $('detail').textContent=`Đang hiển thị tất cả ${data.length} điểm giao hàng. Chọn một dòng để chỉ xem riêng điểm đó.`;
- $('open').removeAttribute('href');
- render();
- if(markers.length){
-  const bounds=L.latLngBounds(data.map(p=>[p.lat,p.lon]));
-  map.fitBounds(bounds.pad(.12));
- }
+function googleEmbedUrl(p){
+ return `https://maps.google.com/maps?q=${encodeURIComponent(p.lat+','+p.lon)}&z=17&output=embed`;
 }
 function selectPoint(i,pan=true){
  const p=data[i];if(!p)return;selected=i;
- showOnlySelected();
- if(pan)map.setView([p.lat,p.lon],17);
- markers[i]?.openPopup();
- $('open').href=`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=17/${p.lat}/${p.lon}`;
+ mapFrame.src=googleEmbedUrl(p);
+ $('open').href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.lat+','+p.lon)}`;
  $('detail').textContent=[p.license,p.address,p.coord,p.date].filter(Boolean).join(' • ');
  render();
+}
+function showAllPoints(){
+ if(selected>=0 && data[selected]){
+  const p=data[selected];
+  window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.lat+','+p.lon)}`,'_blank','noopener');
+ } else if(data.length){
+  selectPoint(0);
+ }
 }
 function render(){
  const term=$('search').value.toLowerCase();
@@ -86,7 +66,7 @@ function render(){
  $('stats').textContent=`${shown.length} / ${data.length} điểm có tọa độ`;
 }
 $('search').addEventListener('input',render);
-$('all').addEventListener('click',showAllMarkers);
+$('all').addEventListener('click',showAllPoints);
 $('file').addEventListener('change',async e=>{
  const f=e.target.files[0];if(!f)return;
  try{
@@ -100,12 +80,11 @@ $('file').addEventListener('change',async e=>{
    address:norm(r[findKey(['SHIP ADDRESS','Địa chỉ'])]),coord:norm(r[ck]),lat:xy[0],lon:xy[1],
    area:norm(r[findKey(['Khu vực','Area'])]),route:norm(r[findKey(['Route'])])
   };}).filter(Boolean);
-  selected=-1;rebuildMarkers();render();
+  selected=-1;render();
   if(data.length)selectPoint(0,true);
   else $('detail').textContent='Không có tọa độ hợp lệ trong file Excel.';
  }catch(err){alert('Không đọc được file: '+err.message);}
 });
-rebuildMarkers();render();
+render();
 if(data.length)selectPoint(0,false);
-setTimeout(()=>map.invalidateSize(),250);window.addEventListener('resize',()=>map.invalidateSize());
 </script></body></html>
