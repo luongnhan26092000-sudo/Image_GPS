@@ -37,6 +37,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:#eff6ff}tbody tr.active{backgr
 #drop{border:2px dashed #9db4d6;border-radius:9px;padding:16px 10px;text-align:center;color:var(--muted);cursor:pointer;background:#f8fafc;margin:8px 0}#drop:hover,#drop.over,#drop:focus{border-color:var(--blue);background:#eff6ff;outline:0}
 .provbtns{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}.provbtns .acc{display:flex;gap:5px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:5px 7px;background:#fff;font-size:12px}.provbtns button{padding:4px 8px;font-size:11px}
 #provImgs{max-height:62vh;overflow:auto}#provImgs figure{margin:0 0 10px;position:relative}#provImgs img{width:100%;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;display:block}#provImgs figcaption{font-size:11px;color:var(--muted);margin-top:3px}#provImgs .x{position:absolute;top:6px;right:6px;background:#d92d20;padding:2px 8px;font-size:12px}
+.autorow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;margin:6px 0}.autorow button.sm{padding:5px 10px;font-size:12px}.autorow label{display:flex;gap:4px;align-items:center}
 @media(max-width:1250px){.grid{grid-template-columns:minmax(200px,.6fr) 2fr}#provPanel{grid-column:1/-1}}
 @media(max-width:850px){.grid{grid-template-columns:1fr}#map{height:55vh}.tablebox{max-height:40vh}.stats{width:100%;margin-left:0}}
 </style></head><body>
@@ -56,7 +57,9 @@ tbody tr{cursor:pointer}tbody tr:hover{background:#eff6ff}tbody tr.active{backgr
 <section class="panel" id="provPanel"><div class="maphead"><h2>Bản đồ nhà cung cấp</h2><span style="display:flex;gap:6px;flex-wrap:wrap"><label class="upload sm">📂 GPS-OUT.xlsx<input id="gpsFile" type="file" accept=".xlsx,.xls" hidden></label><label class="upload sm sec">📁 Thư mục ảnh<input id="dirFile" type="file" webkitdirectory multiple hidden></label></span></div>
 <p class="detail" id="provInfo">Nạp GPS-OUT.xlsx để mở nhanh web GPS của xe (chỉ đọc trong trình duyệt, không tải lên đâu cả).</p>
 <div class="provbtns" id="provBtns"></div>
-<div id="drop" tabindex="0">📋 Dán ảnh (Ctrl+V) · kéo thả · hoặc bấm để chọn ảnh<input id="imgFile" type="file" accept="image/*" multiple hidden></div>
+<div class="autorow"><span id="helperState">⚪ Trợ lý tự động: đang kiểm tra...</span><label><input type="checkbox" id="autoOn" checked> Tự lấy ảnh khi chọn điểm</label><button type="button" id="autoBtn" class="sm">🔄 Lấy ảnh ngay</button></div>
+<div class="detail" id="autoStatus"></div>
+<div id="drop" tabindex="0">📋 Hoặc dán ảnh thủ công (Ctrl+V) · kéo thả · bấm để chọn ảnh<input id="imgFile" type="file" accept="image/*" multiple hidden></div>
 <div id="provImgs"></div>
 <div class="hint">Chụp màn hình web nhà cung cấp (Win+Shift+S) rồi bấm Ctrl+V tại đây. Ảnh gắn với điểm đang chọn và mất khi tải lại trang.</div></section>
 </div></div>
@@ -156,6 +159,7 @@ function loadGpsWorkbook(wb){
 }
 function curPoint(){return selected>=0?data[selected]:null}
 function updateProvider(){
+ scheduleAuto();
  const p=curPoint();const info=$('provInfo'),box=$('provBtns');box.innerHTML='';
  if(!p){info.textContent='Chọn một điểm ở danh sách bên trái.';renderImgs();return;}
  const list=gpsAcc[plateKey(p.license)];
@@ -178,6 +182,8 @@ $('provBtns').addEventListener('click',async e=>{
 });
 function renderImgs(){
  const box=$('provImgs');const p=curPoint();box.innerHTML='';if(!p)return;
+ const au=autoCache.get(ptKey(p));
+ if(au){const f=document.createElement('figure');f.innerHTML=`<img src="${au.url}" alt="Ảnh tự động"><figcaption>🤖 Tự động • ${esc(au.host)}</figcaption>`;box.appendChild(f);}
  const mine=imgByPoint.get(ptKey(p))||[];
  mine.forEach((it,i)=>{
   const f=document.createElement('figure');
@@ -190,7 +196,7 @@ function renderImgs(){
   f.innerHTML=`<img src="${it.url}" alt="Ảnh từ script"><figcaption>${esc(it.label)}</figcaption>`;
   box.appendChild(f);
  });
- if(!mine.length&&!fromDir.length)box.innerHTML='<p class="detail">Chưa có ảnh cho điểm này.</p>';
+ if(!au&&!mine.length&&!fromDir.length)box.innerHTML='<p class="detail">Chưa có ảnh cho điểm này.</p>';
 }
 $('provImgs').addEventListener('click',e=>{
  const x=e.target.closest('button[data-del]');
@@ -232,6 +238,39 @@ $('dirFile').addEventListener('change',e=>{
  Object.values(imgByPlate).forEach(l=>l.sort((a,b)=>(b.route-a.route)||a.label.localeCompare(b.label)));
  alert('Đã nạp '+n+' ảnh từ thư mục.');renderImgs();e.target.value='';
 });
+
+/* ===== Trợ lý tự động (gps_server.py chạy trên máy bạn) ===== */
+const HELPER='http://127.0.0.1:8765';
+let helperOK=false,autoCache=new Map(),autoCtl=null,autoTimer=null;
+async function pingHelper(){
+ try{const r=await fetch(HELPER+'/ping');helperOK=r.ok;}catch(e){helperOK=false;}
+ $('helperState').textContent=helperOK?'🟢 Trợ lý tự động: đã kết nối':'⚪ Trợ lý tự động: chưa chạy (chạy gps_server.py, dùng Chrome/Edge)';
+ return helperOK;
+}
+async function fetchAuto(force){
+ const p=curPoint();if(!p)return;const k=ptKey(p),st=$('autoStatus');
+ if(autoCache.has(k)&&!force){renderImgs();return;}
+ if(!helperOK&&!(await pingHelper())){st.textContent='Chưa kết nối trợ lý. Hãy chạy: python gps_server.py GPS-OUT.xlsx';return;}
+ if(autoCtl)autoCtl.abort();autoCtl=new AbortController();
+ st.textContent='⏳ Đang đăng nhập web GPS và chụp ảnh xe '+p.license+'... (có thể mất 10–40 giây)';
+ try{
+  const r=await fetch(`${HELPER}/shot?plate=${encodeURIComponent(p.license)}&date=${encodeURIComponent(p.date)}${force?'&refresh=1':''}`,{signal:autoCtl.signal});
+  if(!r.ok){let m='Lỗi '+r.status;try{m=(await r.json()).error||m}catch(e){}if(curPoint()===p)st.textContent='❌ '+m;return;}
+  const host=r.headers.get('X-Host')||'',rec=r.headers.get('X-Recipe');
+  autoCache.set(k,{url:URL.createObjectURL(await r.blob()),host});
+  if(curPoint()===p){
+   st.textContent=rec==='ok'?'✅ Đã lấy ảnh hành trình.':'⚠️ Đã đăng nhập '+host+' nhưng web này chưa cài kịch bản chọn xe/ngày, nên ảnh chỉ là trang mặc định.';
+   renderImgs();
+  }
+ }catch(e){if(e.name!=='AbortError'){helperOK=false;$('helperState').textContent='⚪ Trợ lý tự động: mất kết nối';st.textContent='❌ Không gọi được trợ lý: '+e.message;}}
+}
+function scheduleAuto(){
+ clearTimeout(autoTimer);
+ if(!$('autoOn').checked||!curPoint())return;
+ autoTimer=setTimeout(()=>fetchAuto(false),600);
+}
+$('autoBtn').addEventListener('click',()=>fetchAuto(true));
+pingHelper();
 
 render();
 if(data.length)selectPoint(0,false);
