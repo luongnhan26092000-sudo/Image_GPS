@@ -244,13 +244,14 @@ const HELPER='http://127.0.0.1:8765';
 let helperOK=false,autoCache=new Map(),autoCtl=null,autoTimer=null;
 async function pingHelper(){
  try{const r=await fetch(HELPER+'/ping');helperOK=r.ok;}catch(e){helperOK=false;}
- $('helperState').textContent=helperOK?'🟢 Trợ lý tự động: đã kết nối':'⚪ Trợ lý tự động: chưa chạy (chạy gps_server.py, dùng Chrome/Edge)';
+ $('helperState').textContent=helperOK?'🟢 Trợ lý tự động: đã kết nối':'⚪ Chưa kết nối trợ lý (đang tự thử lại mỗi 4 giây)';
+ if(helperOK&&$('autoStatus').textContent.startsWith('Chưa kết nối'))$('autoStatus').textContent='';
  return helperOK;
 }
 async function fetchAuto(force){
  const p=curPoint();if(!p)return;const k=ptKey(p),st=$('autoStatus');
  if(autoCache.has(k)&&!force){renderImgs();return;}
- if(!helperOK&&!(await pingHelper())){st.textContent='Chưa kết nối trợ lý. Hãy chạy: python gps_server.py GPS-OUT.xlsx';return;}
+ if(!helperOK&&!(await pingHelper())){st.textContent='Chưa kết nối trợ lý. (1) Cửa sổ đen chạy gps_server.py phải đang mở. (2) Nếu Edge hiện hộp thoại xin quyền truy cập thiết bị/mạng nội bộ (hoặc biểu tượng ổ khóa trên thanh địa chỉ → Quyền của trang web) thì chọn Cho phép, rồi bấm lại nút này.';return;}
  if(autoCtl)autoCtl.abort();autoCtl=new AbortController();
  st.textContent='⏳ Đang đăng nhập web GPS và chụp ảnh xe '+p.license+'... (có thể mất 10–40 giây)';
  try{
@@ -271,6 +272,7 @@ function scheduleAuto(){
 }
 $('autoBtn').addEventListener('click',()=>fetchAuto(true));
 pingHelper();
+setInterval(()=>{if(!helperOK)pingHelper();},4000);
 
 render();
 if(data.length)selectPoint(0,false);
