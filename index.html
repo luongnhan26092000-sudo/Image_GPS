@@ -15,16 +15,22 @@ h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#dceaff}
 button,.upload{border:0;background:var(--blue);color:white;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600}
 input[type=search]{padding:10px 12px;border:1px solid var(--line);border-radius:8px;min-width:240px;flex:1}
 input[type=file]{max-width:240px}.stats{color:var(--muted);margin-left:auto}
-.grid{display:grid;grid-template-columns:minmax(320px, .95fr) minmax(400px,1.4fr);gap:14px}
-h2{font-size:16px;margin:0 0 12px}.tablebox{overflow:auto;max-height:68vh}
-table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:left}
-th{position:sticky;top:0;background:#f8fafc;color:#475467;font-size:12px}
+.grid{display:grid;grid-template-columns:minmax(340px, .95fr) minmax(400px,1.4fr);gap:14px}
+h2{font-size:16px;margin:0 0 12px}.tablebox{overflow-y:auto;overflow-x:hidden;max-height:68vh;width:100%}
+table{width:100%;table-layout:fixed;border-collapse:collapse;white-space:normal;font-size:11px;line-height:1.35}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
+th{position:sticky;top:0;background:#f8fafc;color:#475467;font-size:11px;z-index:1}
+th:nth-child(1),td:nth-child(1){width:18%}
+th:nth-child(2),td:nth-child(2){width:19%}
+th:nth-child(3),td:nth-child(3){width:43%}
+th:nth-child(4),td:nth-child(4){width:20%}
 tbody tr{cursor:pointer}tbody tr:hover{background:#eff6ff}tbody tr.active{background:#dbeafe}
 .maphead{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
 .mapframe{width:100%;height:65vh;min-height:430px;border:0;border-radius:9px;background:#eef2f6}
 .detail{color:var(--muted);font-size:13px;margin:0 0 10px}.empty{padding:40px 10px;text-align:center;color:var(--muted)}
 a{color:var(--blue)}.hint{font-size:12px;color:var(--muted);margin-top:9px}
-@media(max-width:850px){.grid{grid-template-columns:1fr}.mapframe{height:55vh}.stats{margin-left:0;width:100%}}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.mapframe{height:55vh}.stats{margin-left:0;width:100%}.tablebox{max-height:45vh}}
+@media(max-width:480px){table{font-size:10px}th,td{padding:7px 4px}h2{font-size:15px}}
 </style></head>
 <body>
 <header><h1>📍 TRA CỨU ẢNH VỆ TINH THEO TỌA ĐỘ</h1><p>Chọn một điểm trong danh sách để xem vị trí trên Google Maps ở chế độ vệ tinh.</p></header>
@@ -40,6 +46,7 @@ a{color:var(--blue)}.hint{font-size:12px;color:var(--muted);margin-top:9px}
   <div class="hint">Bấm vào một dòng để tải ảnh vệ tinh của tọa độ tương ứng. Dữ liệu Excel cần có cột “Tọa độ” dạng: vĩ độ, kinh độ.</div></section>
   <section class="panel"><div class="maphead"><h2>Ảnh vệ tinh / bản đồ</h2><a id="open" target="_blank" rel="noopener">Mở Google Maps ↗</a></div>
   <p class="detail" id="detail">Chọn một điểm ở danh sách bên trái.</p>
+  <p class="hint">Lưu ý: Google Maps nhúng có thể yêu cầu giữ Ctrl khi lăn chuột để zoom theo chính sách của Google; muốn zoom lăn chuột trực tiếp cần dùng Google Maps JavaScript API và API key.</p>
   <iframe class="mapframe" id="map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
   </section>
  </div>
