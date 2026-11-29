@@ -10,3 +10,4 @@
 Upload `index.html` và `README.md` vào thư mục gốc của repository, sau đó bật Settings → Pages → Deploy from a branch → `main` → `/ (root)`.
 
 Bản đồ dùng Leaflet, OpenStreetMap và lớp ảnh vệ tinh Esri; cần Internet để tải thư viện và các ô bản đồ.
+\n\n## Bản V3\nNền đường phố dùng CARTO Voyager, có nhãn đường và địa điểm; cuộn chuột để zoom và kéo bản đồ để di chuyển. Cần Internet để tải bản đồ. Nếu nền trống, thử Ctrl+F5 hoặc kiểm tra mạng có chặn basemaps.cartocdn.com không.\n

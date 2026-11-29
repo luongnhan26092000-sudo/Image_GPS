@@ -51,10 +51,16 @@ let data=[...initialData], selected=-1;
 const $=id=>document.getElementById(id);
 function norm(v){return String(v??'').trim()}
 function coordFrom(v){const m=norm(v).match(/(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)/);return m? [Number(m[1]),Number(m[2])]:null}
-const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
+// CARTO Voyager: nền đường phố có nhãn đường và địa điểm rõ, gần hình mẫu.
+const street=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
+ subdomains:'abcd',maxZoom:20,attribution:'© OpenStreetMap contributors © CARTO',crossOrigin:true
+});
 const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});
-const map=L.map('map',{center:[10.792004,106.555907],zoom:15,layers:[street],scrollWheelZoom:true});
+const map=L.map('map',{center:[10.792004,106.555907],zoom:15,layers:[street],scrollWheelZoom:true,zoomControl:true});
+map.whenReady(()=>setTimeout(()=>map.invalidateSize(true),300));
+window.addEventListener('resize',()=>map.invalidateSize());
 L.control.layers({'Bản đồ đường phố':street,'Ảnh vệ tinh':satellite}).addTo(map);
+street.on('tileerror',()=>console.warn('Lỗi tải ô bản đồ. Kiểm tra Internet hoặc tải lại trang.'));
 const markers=L.layerGroup().addTo(map);
 function refreshMarkers(){
  markers.clearLayers();
