@@ -55,6 +55,17 @@ let data=[...initialData], selected=-1, markers=[];
 const $=id=>document.getElementById(id);
 const mapFrame=$('map');
 function norm(v){return String(v??'').trim()}
+function pad2(n){return String(n).padStart(2,'0')}
+function fmtDate(d){return pad2(d.getUTCDate())+'/'+pad2(d.getUTCMonth()+1)+'/'+d.getUTCFullYear()}
+function normDate(v){
+ if(v instanceof Date&&!isNaN(v)){
+  // cellDates có thể lệch múi giờ nên dùng giờ địa phương làm tròn về UTC
+  return fmtDate(new Date(Date.UTC(v.getFullYear(),v.getMonth(),v.getDate())));
+ }
+ const n=typeof v==='number'?v:(/^\d{5}(\.\d+)?$/.test(norm(v))?Number(norm(v)):NaN);
+ if(!isNaN(n)&&n>20000&&n<80000)return fmtDate(new Date(Math.round((n-25569)*86400000)));
+ return norm(v);
+}
 function coordFrom(v){const m=norm(v).match(/(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)/);return m?[Number(m[1]),Number(m[2])]:null}
 function esc(s){return norm(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function googleEmbedUrl(p){
@@ -94,7 +105,7 @@ $('file').addEventListener('change',async e=>{
   const ck=findKey(['Tọa độ','Toa do','Coordinates','Coordinate','GPS']);
   if(!ck){alert('Không tìm thấy cột Tọa độ.');return;}
   data=rows.map(r=>{const xy=coordFrom(r[ck]);if(!xy)return null;return {
-   date:norm(r[findKey(['DATE','Ngày'])]),license:norm(r[findKey(['LICENSE','Biển số'])]),
+   date:normDate(r[findKey(['DATE','Ngày'])]),license:norm(r[findKey(['LICENSE','Biển số'])]),
    address:norm(r[findKey(['SHIP ADDRESS','Địa chỉ'])]),coord:norm(r[ck]),lat:xy[0],lon:xy[1],
    area:norm(r[findKey(['Khu vực','Area'])]),route:norm(r[findKey(['Route'])])
   };}).filter(Boolean);
