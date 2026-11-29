@@ -14,7 +14,7 @@ input[type=search]{padding:10px;border:1px solid var(--line);border-radius:8px;m
 .grid{display:grid;grid-template-columns:minmax(230px,.55fr) minmax(550px,2fr);gap:12px}h2{font-size:16px;margin:0 0 10px}
 .tablebox{overflow-y:auto;overflow-x:hidden;max-height:72vh;width:100%}table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:10px;line-height:1.25}
 th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:break-word;white-space:normal}
-th{position:sticky;top:0;background:#f8fafc;color:#475467;z-index:1}th:nth-child(1),td:nth-child(1){width:17%}th:nth-child(2),td:nth-child(2){width:22%}th:nth-child(3),td:nth-child(3){width:43%}th:nth-child(4),td:nth-child(4){width:18%}
+th{position:sticky;top:0;background:#f8fafc;color:#475467;z-index:1}th:nth-child(1),td:nth-child(1){width:22%}th:nth-child(2),td:nth-child(2){width:25%}th:nth-child(3),td:nth-child(3){width:53%}
 tbody tr{cursor:pointer}tbody tr:hover{background:#eff6ff}tbody tr.active{background:#dbeafe}
 .maphead{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}#map{width:100%;height:73vh;min-height:500px;border-radius:9px;z-index:1}
 .detail{color:var(--muted);font-size:12px;margin:0 0 9px}.hint{font-size:11px;color:var(--muted);margin-top:8px}a{color:var(--blue)}
@@ -28,7 +28,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:#eff6ff}tbody tr.active{backgr
 <button id="all">Hiện tất cả điểm</button><span class="stats" id="stats"></span>
 </section>
 <div class="grid">
-<section class="panel"><h2>Danh sách điểm giao hàng</h2><div class="tablebox"><table><thead><tr><th>Ngày</th><th>Biển số</th><th>Địa điểm giao hàng</th><th>Khu vực</th></tr></thead><tbody id="rows"></tbody></table></div>
+<section class="panel"><h2>Danh sách điểm giao hàng</h2><div class="tablebox"><table><thead><tr><th>Ngày</th><th>Biển số</th><th>Địa điểm giao hàng</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div class="hint">Bấm vào một dòng để chỉ hiện vị trí của xe đó. Bấm “Hiện tất cả điểm” nếu muốn xem toàn bộ. Địa chỉ tự xuống dòng.</div></section>
 <section class="panel"><div class="maphead"><h2>Bản đồ</h2><a id="open" target="_blank" rel="noopener">Mở tọa độ ↗</a></div>
 <p class="detail" id="detail">Chọn một điểm ở danh sách bên trái.</p><div id="map"></div>
@@ -80,8 +80,8 @@ function selectPoint(i,pan=true){
 }
 function render(){
  const term=$('search').value.toLowerCase();
- const shown=data.map((p,i)=>({p,i})).filter(x=>[x.p.date,x.p.license,x.p.address,x.p.coord,x.p.area,x.p.route].join(' ').toLowerCase().includes(term));
- $('rows').innerHTML=shown.map(x=>`<tr data-i="${x.i}" class="${x.i===selected?'active':''}"><td>${esc(x.p.date)}</td><td><b>${esc(x.p.license)}</b></td><td>${esc(x.p.address)}</td><td>${esc(x.p.area)}</td></tr>`).join('')||'<tr><td colspan="4">Không tìm thấy dữ liệu</td></tr>';
+ const shown=data.map((p,i)=>({p,i})).filter(x=>[x.p.date,x.p.license,x.p.address,x.p.coord,x.p.route].join(' ').toLowerCase().includes(term));
+ $('rows').innerHTML=shown.map(x=>`<tr data-i="${x.i}" class="${x.i===selected?'active':''}"><td>${esc(x.p.date)}</td><td><b>${esc(x.p.license)}</b></td><td>${esc(x.p.address)}</td></tr>`).join('')||'<tr><td colspan="4">Không tìm thấy dữ liệu</td></tr>';
  document.querySelectorAll('#rows tr[data-i]').forEach(tr=>tr.addEventListener('click',()=>selectPoint(Number(tr.dataset.i))));
  $('stats').textContent=`${shown.length} / ${data.length} điểm có tọa độ`;
 }
