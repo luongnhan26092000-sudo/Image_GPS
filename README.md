@@ -1,15 +1,12 @@
-# Tra cứu ảnh vệ tinh theo tọa độ
+# Tra cứu bản đồ giao hàng theo tọa độ
 
-## Cách sử dụng
-1. Đưa `index.html` lên GitHub repository.
-2. Bật **Settings → Pages → Deploy from a branch → main / root**.
-3. Mở đường dẫn GitHub Pages được cấp. File Excel hiện tại đã được nhúng sẵn vào trang.
-4. Muốn dùng file Excel khác, bấm **Nạp file Excel**.
+- Bản đồ mặc định là bản đồ đường phố, gần giống giao diện bản đồ Google Maps mẫu.
+- Lăn chuột để phóng to/thu nhỏ; kéo chuột trái để di chuyển.
+- Có thể chuyển qua lại giữa Bản đồ đường phố và Ảnh vệ tinh ở nút lớp bản đồ góc trên bên phải bản đồ.
+- Danh sách dùng chữ nhỏ hơn, tự xuống dòng; không còn thanh cuộn ngang.
+- Có sẵn 36 tọa độ từ Excel ban đầu; có thể nạp file Excel mới có cột `Tọa độ` dạng `vĩ độ, kinh độ`.
 
-## Cấu trúc Excel
-Trang đọc sheet đầu tiên, cần cột `Tọa độ` theo định dạng `vĩ độ, kinh độ` (ví dụ `10.792004, 106.555906`). Các cột `DATE`, `LICENSE`, `SHIP ADDRESS`, `Khu vực`, `Route` được hiển thị nếu có.
+## Đưa lên GitHub Pages
+Upload `index.html` và `README.md` vào thư mục gốc của repository, sau đó bật Settings → Pages → Deploy from a branch → `main` → `/ (root)`.
 
-## Lưu ý
-- Trang mở ảnh vệ tinh qua Google Maps Embed/Maps URL; cần có kết nối Internet. Google có thể thay đổi chính sách nhúng hoặc yêu cầu cấu hình API tùy môi trường.
-- Nút “Xem tất cả” mở tuyến đường qua các điểm đầu tiên (tối đa 10 điểm) trên Google Maps; không phải ảnh ghép toàn bộ điểm.
-- Trang chạy phía trình duyệt, không tải file Excel lên máy chủ.
+Bản đồ dùng Leaflet, OpenStreetMap và lớp ảnh vệ tinh Esri; cần Internet để tải thư viện và các ô bản đồ.

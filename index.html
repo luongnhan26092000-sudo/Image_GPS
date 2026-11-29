@@ -2,7 +2,9 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tra cứu ảnh vệ tinh theo tọa độ</title>
+<title>Tra cứu bản đồ giao hàng theo tọa độ</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{--bg:#f3f6fb;--card:#fff;--ink:#172033;--muted:#667085;--blue:#2563eb;--line:#e5eaf2}
@@ -15,19 +17,19 @@ h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#dceaff}
 button,.upload{border:0;background:var(--blue);color:white;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600}
 input[type=search]{padding:10px 12px;border:1px solid var(--line);border-radius:8px;min-width:240px;flex:1}
 input[type=file]{max-width:240px}.stats{color:var(--muted);margin-left:auto}
-.grid{display:grid;grid-template-columns:minmax(320px, .95fr) minmax(400px,1.4fr);gap:14px}
-h2{font-size:16px;margin:0 0 12px}.tablebox{overflow:auto;max-height:68vh}
-table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:left}
+.grid{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(400px,1.5fr);gap:14px}
+h2{font-size:16px;margin:0 0 12px}.tablebox{overflow-y:auto;overflow-x:hidden;max-height:68vh}
+table{width:100%;table-layout:fixed;border-collapse:collapse;white-space:normal;font-size:12px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere;word-break:break-word}th:nth-child(1),td:nth-child(1){width:19%}th:nth-child(2),td:nth-child(2){width:20%}th:nth-child(3),td:nth-child(3){width:43%}th:nth-child(4),td:nth-child(4){width:18%}
 th{position:sticky;top:0;background:#f8fafc;color:#475467;font-size:12px}
 tbody tr{cursor:pointer}tbody tr:hover{background:#eff6ff}tbody tr.active{background:#dbeafe}
 .maphead{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
-.mapframe{width:100%;height:65vh;min-height:430px;border:0;border-radius:9px;background:#eef2f6}
+#map{width:100%;height:65vh;min-height:430px;border-radius:9px;background:#eef2f6;z-index:1}
 .detail{color:var(--muted);font-size:13px;margin:0 0 10px}.empty{padding:40px 10px;text-align:center;color:var(--muted)}
 a{color:var(--blue)}.hint{font-size:12px;color:var(--muted);margin-top:9px}
-@media(max-width:850px){.grid{grid-template-columns:1fr}.mapframe{height:55vh}.stats{margin-left:0;width:100%}}
+@media(max-width:850px){.grid{grid-template-columns:1fr}#map{height:55vh}.stats{margin-left:0;width:100%}}
 </style></head>
 <body>
-<header><h1>📍 TRA CỨU ẢNH VỆ TINH THEO TỌA ĐỘ</h1><p>Chọn một điểm trong danh sách để xem vị trí trên Google Maps ở chế độ vệ tinh.</p></header>
+<header><h1>📍 TRA CỨU BẢN ĐỒ GIAO HÀNG THEO TỌA ĐỘ</h1><p>Bản đồ đường phố mặc định giống hình mẫu; có thể chuyển sang ảnh vệ tinh bằng nút lớp bản đồ.</p></header>
 <div class="wrap">
  <section class="toolbar">
   <label class="upload">📂 Nạp file Excel <input id="file" type="file" accept=".xlsx,.xls,.csv" hidden></label>
@@ -37,10 +39,9 @@ a{color:var(--blue)}.hint{font-size:12px;color:var(--muted);margin-top:9px}
  </section>
  <div class="grid">
   <section class="panel"><h2>Danh sách điểm giao hàng</h2><div class="tablebox"><table><thead><tr><th>Ngày</th><th>Biển số</th><th>Địa chỉ</th><th>Khu vực</th></tr></thead><tbody id="rows"></tbody></table></div>
-  <div class="hint">Bấm vào một dòng để tải ảnh vệ tinh của tọa độ tương ứng. Dữ liệu Excel cần có cột “Tọa độ” dạng: vĩ độ, kinh độ.</div></section>
-  <section class="panel"><div class="maphead"><h2>Ảnh vệ tinh / bản đồ</h2><a id="open" target="_blank" rel="noopener">Mở Google Maps ↗</a></div>
-  <p class="detail" id="detail">Chọn một điểm ở danh sách bên trái.</p>
-  <iframe class="mapframe" id="map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+  <div class="hint">Bấm vào một dòng để định vị điểm trên bản đồ. Dữ liệu Excel cần có cột “Tọa độ” dạng: vĩ độ, kinh độ.</div></section>
+  <section class="panel"><div class="maphead"><h2>Bản đồ vị trí giao hàng</h2><a id="open" target="_blank" rel="noopener">Mở Google Maps ↗</a></div>
+  <p class="detail" id="detail">Chọn một điểm ở danh sách bên trái.</p><div id="map"></div>
   </section>
  </div>
 </div>
@@ -50,11 +51,19 @@ let data=[...initialData], selected=-1;
 const $=id=>document.getElementById(id);
 function norm(v){return String(v??'').trim()}
 function coordFrom(v){const m=norm(v).match(/(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)/);return m? [Number(m[1]),Number(m[2])]:null}
+const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
+const satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});
+const map=L.map('map',{center:[10.792004,106.555907],zoom:15,layers:[street],scrollWheelZoom:true});
+L.control.layers({'Bản đồ đường phố':street,'Ảnh vệ tinh':satellite}).addTo(map);
+const markers=L.layerGroup().addTo(map);
+function refreshMarkers(){
+ markers.clearLayers();
+ data.forEach((p,i)=>{if(Number.isFinite(p.lat)&&Number.isFinite(p.lon)){const m=L.marker([p.lat,p.lon]).bindPopup(`<b>${esc(p.license)}</b><br>${esc(p.address)}<br>${esc(p.date)}`);m.on('click',()=>{selected=i;render()});m.addTo(markers);}});
+}
 function showMap(i){
  const p=data[i]; if(!p)return; selected=i;
- const q=p.lat+','+p.lon;
- $('map').src='https://maps.google.com/maps?q='+encodeURIComponent(q)+'&t=k&z=19&output=embed';
- $('open').href='https://www.google.com/maps/@'+p.lat+','+p.lon+',19z/data=!3m1!1e3';
+ map.setView([p.lat,p.lon],18);
+ $('open').href='https://www.google.com/maps/@'+p.lat+','+p.lon+',18z';
  $('detail').textContent=[p.license,p.address,p.coord,p.date].filter(Boolean).join('  •  ');
  render();
 }
@@ -86,9 +95,10 @@ $('file').addEventListener('change',async e=>{
    address:norm(r[findKey(['SHIP ADDRESS','Địa chỉ'])]),coord:norm(r[ck]),lat:xy[0],lon:xy[1],
    area:norm(r[findKey(['Khu vực','Area'])]),route:norm(r[findKey(['Route'])])
   };}).filter(Boolean);
-  selected=-1;$('map').src='about:blank';$('detail').textContent='Đã nạp '+data.length+' điểm. Chọn một dòng để xem ảnh vệ tinh.';render();
+  selected=-1;refreshMarkers();$('detail').textContent='Đã nạp '+data.length+' điểm. Chọn một dòng để xem vị trí.';render();if(data.length)map.fitBounds(L.latLngBounds(data.map(p=>[p.lat,p.lon])),{padding:[25,25],maxZoom:12});
  }catch(err){alert('Không đọc được file: '+err.message);}
 });
 render();
+refreshMarkers();
 if(data.length)showMap(0);
 </script></body></html>
