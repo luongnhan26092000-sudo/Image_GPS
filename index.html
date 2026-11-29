@@ -1,7 +1,24 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Tra cứu tọa độ giao hàng</title>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="xlsx.full.min.js"></script>
+<script>
+/* Dự phòng: nếu file local không nạp được thì thử lần lượt các CDN */
+(function(){
+  if(window.XLSX)return;
+  var urls=[
+    'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
+    'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'
+  ];
+  for(var i=0;i<urls.length&&!window.XLSX;i++){
+    try{
+      var x=new XMLHttpRequest();x.open('GET',urls[i],false);x.send();
+      if(x.status===200){(0,eval)(x.responseText);}
+    }catch(e){}
+  }
+})();
+</script>
 <style>
 :root{--bg:#f3f6fb;--card:#fff;--ink:#172033;--muted:#667085;--blue:#2563eb;--line:#e5eaf2}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.45 Arial,sans-serif;color:var(--ink)}
@@ -70,6 +87,7 @@ $('all').addEventListener('click',showAllPoints);
 $('file').addEventListener('change',async e=>{
  const f=e.target.files[0];if(!f)return;
  try{
+  if(typeof XLSX==='undefined')throw new Error('Thư viện đọc Excel chưa tải được. Hãy kiểm tra mạng rồi nhấn Ctrl+F5.');
   const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
   const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
   const keys=Object.keys(rows[0]||{});const findKey=names=>keys.find(k=>names.some(n=>k.toLowerCase().trim()===n.toLowerCase()));
